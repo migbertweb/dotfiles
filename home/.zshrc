@@ -5,6 +5,7 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 #
+
 #
 export VISUAL="${EDITOR}"
 export EDITOR='vscodium --wait'
@@ -12,7 +13,6 @@ export BROWSER='brave'
 export TERMINAL='kitty'
 export HISTORY_IGNORE="(ls|pwd|exit|sudo reboot|history)"
 export SUDO_PROMPT="Implementando acceso root para %u. Contraseña, por favor: "
-# export GOOGLE_GENERATIVE_AI_API_KEY="AIzaSyCLEbC-eqgnGPiQctCsN0VoDsObvtubVao"
 # ----- Bat (better cat) -----
 export BAT_THEME=Dracula
 
@@ -52,7 +52,6 @@ zinit light zsh-users/zsh-syntax-highlighting
 zinit light Aloxaf/fzf-tab
 zinit light dracula/zsh
 zinit light dracula/zsh-syntax-highlighting
-
 
 # Load completions
 autoload -Uz compinit && compinit
@@ -124,8 +123,8 @@ alias ll='eza --icons=always --color=always -la'
 alias v='nvim'
 alias cl='clear'
 # PACMAN
-alias update="paru -Syu --skipreview --nocombinedupgrade"
-alias instalar='sudo pacman -Sy --needed'
+alias up="paru -Syu --skipreview --nocombinedupgrade"
+alias in='sudo pacman -Sy --needed'
 # pacman-optimize
 alias desbloquearpacman='sudo rm /var/lib/pacman/db.lck'
 #
@@ -156,6 +155,23 @@ alias hu='helm uninstall'
 alias hi='helm install'
 alias hup='helm upgrade --install'
 alias hga='helm get all'
+
+# Alias
+alias encrypt='sops_encrypt'
+alias decrypt='sops_decrypt'
+alias edit-encrypted='sops'
+alias ver-encrypted='sops --decrypt'
+
+##### Alias de IA #####
+alias oc='ollama launch claude'
+alias h='hermes --tui'
+
+##### Alias para kustomize #####
+alias kusto-b='kustomize build --enable-alpha-plugins --enable-exec'
+alias kustomize='kustomize --enable-alpha-plugins --enable-exec'
+alias kusfp='kustomize build --enable-alpha-plugins --enable-exec overlays/prod | kubectl apply -f -'
+alias kusfs='kustomize build --enable-alpha-plugins --enable-exec overlays/staging | kubectl apply -f -'
+alias kusfd='kustomize build --enable-alpha-plugins --enable-exec overlays/dev | kubectl apply -f -'
 
 ################ SOPS PARA ENCRYPTAR ########################
 sops_encrypt() {
@@ -208,20 +224,6 @@ sops_decrypt() {
         return 1
     fi
 }
-
-# Alias
-alias encrypt='sops_encrypt'
-alias decrypt='sops_decrypt'
-alias edit-encrypted='sops'
-alias ver-encrypted='sops --decrypt'
-##### Alias de IA #####
-alias oc='ollama launch claude'
-##### Alias para kustomize #####
-alias kusto-b='kustomize build --enable-alpha-plugins --enable-exec'
-alias kustomize='kustomize --enable-alpha-plugins --enable-exec'
-alias kusfp='kustomize build --enable-alpha-plugins --enable-exec overlays/prod | kubectl apply -f -'
-alias kusfs='kustomize build --enable-alpha-plugins --enable-exec overlays/staging | kubectl apply -f -'
-alias kusfd='kustomize build --enable-alpha-plugins --enable-exec overlays/dev | kubectl apply -f -'
 ########################################
 [[ $commands[kubectl] ]] && source <(kubectl completion zsh)
 #########################

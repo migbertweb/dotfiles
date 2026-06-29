@@ -1,4 +1,4 @@
-; thunar GtkAccelMap rc-file         -*- scheme -*-
+; Thunar GtkAccelMap rc-file         -*- scheme -*-
 ; this file is an automated accelerator map dump
 ;
 ; (gtk_accel_path "<Actions>/ThunarBookmarks/bcb96aabb1a6add470a26ad19fb3f646" "")
@@ -52,9 +52,10 @@
 ; (gtk_accel_path "<Actions>/ThunarStandardView/create-document" "")
 ; (gtk_accel_path "<Actions>/ThunarWindow/detach-tab" "")
 ; (gtk_accel_path "<Actions>/ThunarBookmarks/810f75469e12bc53a54988dc89d74b2d" "")
+; (gtk_accel_path "<Actions>/ThunarBookmarks/42a0b31aa69da61b83afc37b3dfb6623" "")
+; (gtk_accel_path "<Actions>/ThunarBookmarks/b92c4adaf4342f8a620c3bbba8627243" "")
 ; (gtk_accel_path "<Actions>/ThunarWindow/cancel-search" "Escape")
 ; (gtk_accel_path "<Actions>/ThunarWindow/zoom-in-alt2" "<Primary>equal")
-; (gtk_accel_path "<Actions>/ThunarBookmarks/42a0b31aa69da61b83afc37b3dfb6623" "")
 ; (gtk_accel_path "<Actions>/ThunarStatusBar/toggle-hidden-count" "")
 ; (gtk_accel_path "<Actions>/ThunarShortcutsPane/sendto-shortcuts" "<Primary>d")
 ; (gtk_accel_path "<Actions>/ThunarActionManager/undo" "<Primary>z")

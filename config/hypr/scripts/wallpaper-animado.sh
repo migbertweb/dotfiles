@@ -1,38 +1,68 @@
 #!/bin/bash
 #
-# wallpaper-animado.sh - Establece fondos de pantalla animados usando mpvpaper
-# en un setup multi-monitor con Hyprland (Wayland).
-#
+# wallpaper-animado.sh - Fondos animados con mpvpaper (Hyprland/Wayland)
+# Rotación secuencial estricta: videos 01.mp4 → 46.mp4, sin repetición.
+# Al llegar al 46 reinicia desde el 01.
 
-# Directorio que contiene los videos para el fondo de pantalla
-WALLPAPER="$HOME/Imágenes/wallpapers/videos/"
+WALLPAPER_DIR="$HOME/Imágenes/wallpapers/videos/"
+FRAME_PATH="/home/migbert/Imágenes/color-fondo-video/wallpaper_frame.png"
+STATE_FILE="$HOME/.cache/wallpaper_animado_index"
+TIME=120
+TOTAL=46
 
-# Tiempo de espera (en segundos) antes de iniciar mpvpaper en cada monitor
-TIME=480    # Monitor principal (eDP-1)
-TIME2=600   # Monitor secundario (HDMI-A-2)
-
-# Esperar 5 segundos para asegurar que el compositor Hyprland esté completamente iniciado
 sleep 5
 
-# Iniciar mpvpaper en el monitor principal (eDP-1)
-# -n: Nombre de la instancia
-# -o: Opciones de mpv:
-#   - no-audio: Sin audio
-#   - loop: Reproducir en bucle
-#   - shuffle: Reproducción aleatoria
-#   - loop-playlist=inf: Bucle infinito de la lista de reproducción
-#   - directory-mode=recursive: Incluir subdirectorios
-#   - hwdec=auto: Decodificación por hardware automática
-#   - gpu-context=wayland: Contexto GPU para Wayland
-#   - profile=low-latency: Perfil de baja latencia
-#   - interpolation=no: Sin interpolación de frames
-#   - scale/dscale/cscale=bilinear: Filtros de escalado bilineal
-#   - no-config: No cargar configuración de mpv
-#   - really-quiet: Modo silencioso
-mpvpaper eDP-1 -n "$TIME" -o "no-audio loop shuffle loop-playlist=inf directory-mode=recursive hwdec=auto gpu-context=wayland profile=low-latency interpolation=no scale=bilinear dscale=bilinear cscale=bilinear no-config really-quiet" "$WALLPAPER" &
+while true; do
+    # --- Leer/siguiente índice (1-based) ---
+    if [[ -f "$STATE_FILE" ]]; then
+        INDEX=$(<"$STATE_FILE")
+    else
+        INDEX=1
+    fi
 
-# Verificar si hay un monitor secundario conectado (HDMI-A-2)
-if hyprctl monitors | grep -q "HDMI-A-2"; then
-    # Iniciar mpvpaper en el monitor secundario con opciones simplificadas
-    mpvpaper HDMI-A-2 -n "$TIME2" -o "no-audio loop shuffle loop-playlist=inf" "$WALLPAPER" &
-fi
+    # Validar rango
+    if [[ $INDEX -lt 1 ]] || [[ $INDEX -gt $TOTAL ]]; then
+        INDEX=1
+    fi
+
+    # Siguiente para el monitor secundario (INDEX+1, wrap)
+    INDEX2=$(( INDEX % TOTAL + 1 ))
+
+    # Formatear nombres
+    PAD1=$(printf "%02d" "$INDEX")
+    PAD2=$(printf "%02d" "$INDEX2")
+    VIDEO1="$WALLPAPER_DIR/$PAD1.mp4"
+    VIDEO2="$WALLPAPER_DIR/$PAD2.mp4"
+
+    # Guardar el índice del secundario para la próxima ronda
+    echo "$INDEX2" > "$STATE_FILE"
+
+    # --- Validar que existe ---
+    if [[ ! -f "$VIDEO1" ]]; then
+        echo "Error: $VIDEO1 no encontrado. Se reintenta en 10s."
+        sleep 10
+        continue
+    fi
+
+    # --- Aplicar wallpapers ---
+    pkill -x mpvpaper 2>/dev/null
+
+    # Monitor principal
+    mpvpaper eDP-1 -n "main" \
+      -o "no-audio loop loop-playlist=inf hwdec=auto gpu-context=wayland profile=low-latency interpolation=no scale=bilinear dscale=bilinear cscale=bilinear no-config really-quiet" \
+      "$VIDEO1" &
+
+    # Extraer frame para sincronía de colores
+    ffmpeg -i "$VIDEO1" -vframes 1 "$FRAME_PATH" -y 2>/dev/null
+    dms ipc wallpaper setFor 'eDP-1' "$FRAME_PATH"
+
+    # Monitor secundario (si está conectado)
+    if hyprctl monitors | grep -q "HDMI-A-2"; then
+        [[ ! -f "$VIDEO2" ]] && VIDEO2="$VIDEO1"
+        mpvpaper HDMI-A-2 -n "secondary" \
+          -o "no-audio loop loop-playlist=inf hwdec=auto gpu-context=wayland profile=low-latency" \
+          "$VIDEO2" &
+    fi
+
+    sleep "$TIME"
+done
