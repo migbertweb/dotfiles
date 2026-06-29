@@ -12,3 +12,9 @@ config/hypr/dms/colors.conf
 config/kitty/dank-tabs.conf
 config/kitty/dank-theme.conf
 config/nvim/lua/plugins/dankcolors.lua
+config/alacritty/dank-theme.toml
+config/gtk-3.0/dank-colors.css
+config/hypr/dms/colors.conf
+config/kitty/dank-tabs.conf
+config/kitty/dank-theme.conf
+config/nvim/lua/plugins/dankcolors.lua
