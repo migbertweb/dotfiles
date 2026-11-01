@@ -1,0 +1,11 @@
+# Paquetes oficiales (pacman) — Categorías
+# Formato: CATEGORIA:paquete1 paquete2 paquete3
+# Categorías: core, desktop, dev, optional
+
+core:stow ripgrep curl sed rsync less fd bat brightnessctl xclip jq xdg-desktop-portal xdg-desktop-portal-gtk xorg-xwininfo dex eza zoxide tldr ranger udiskie file-roller acpi acpid xprintidle
+
+desktop:kitty hyprland quickshell qt5ct qt6ct qt6-virtualkeyboard qt5-virtualkeyboard polkit-gnome gnome-keyring seahorse bluez bluez-utils lxappearance kdeconnect plymouth snapper tlp tlp-rdw tlpui ethtool btop
+
+dev:docker docker-compose lazygit git paru base-devel
+
+optional:bitwarden viewnior conky google-chrome gimp inkscape thunderbird vlc vlc-plugins-all syncthing obs-studio kdenlive telegram-desktop zen-browser-bin nextcloud-client php php-sqlite php-pgsql os-prober unrar p7zip zip unzip lrzip filelight kdegraphics-thumbnailers

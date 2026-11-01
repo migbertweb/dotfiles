@@ -49,4 +49,6 @@ bspwm/rices/piro/walls/
 misc/share/fastfetch/.git/
 
 # ─── Otros ───
-face/
+face/.planning/
+install*.sh.bak*
+install (Copiar).sh

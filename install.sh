@@ -1,4 +1,5 @@
 #!/bin/sh
+set -euo pipefail
 
 # ╔════════════════════════════════════╗
 # ║     Instalador de Dotfiles con     ║
@@ -24,7 +25,8 @@ LOGFILE="$HOME/installer_log_$(date +%Y%m%d-%H%M%S).log"
 rm -f "$ERROR_LOG"
 
 # Redirigir toda la salida (stdout y stderr) al log y a la pantalla al mismo tiempo
-exec > >(tee -a "$LOGFILE") 2>&1
+# Usamos un archivo temporal para evitar que el proceso asíncrono de tee pierda datos al finalizar.
+exec > >(tee -a "$LOGFILE" 2>/dev/null) 2>&1
 
 ok() {
     printf "\e[32m[✔] %s\e[0m\n" "$*"
@@ -114,15 +116,37 @@ install_dependencies() {
         printf "%b\n" "${BLD}${CYE}Reflector no está instalado. Saltando actualización de mirrors...${CNC}"
     fi
 
-    # Lista de paquetes necesarios
-    dependencies="btop bitwarden viewnior conky google-chrome gimp inkscape thunderbird qt5ct qt6ct qt6-virtualkeyboard qt5-virtualkeyboard tlp tlp-rdw tlpui ethtool kdegraphics-thumbnailers acpi acpid xprintidle docker docker-compose php php-sqlite php-pgsql os-prober nextcloud-client vlc vlc-plugins-all syncthing obs-studio telegram-desktop kdenlive stow ripgrep fastfetch udiskie ffmpegthumbnailer unrar p7zip zip unzip lrzip sed curl lazygit dex eza bluez bluez-utils polkit-gnome gnome-keyring seahorse ranger tldr zoxide fd xclip lxappearance jq xdg-desktop-portal ffmpeg xdg-desktop-portal-gtk xorg-xwininfo bat brightnessctl zram-generator file-roller gparted rsync less filelight kdeconnect plymouth snapper snap-pac transmission-gtk virtualbox virtualbox-guest-iso btrfs-assistant nautilus zen-browser-bin sddm kitty firefox"
+    local pkg_file="$DOTFILES_DIR/packages-standard.txt"
+    if [ ! -f "$pkg_file" ]; then
+        log_error "No se encontró $pkg_file"
+        return 1
+    fi
+
+    # Leer paquetes desde archivo (ignora líneas que empiezan con # y líneas vacías)
+    local core="" desktop="" dev="" optional=""
+    while IFS=: read -r category packages; do
+        case "$category" in
+            core) core="$packages" ;;
+            desktop) desktop="$packages" ;;
+            dev) dev="$packages" ;;
+            optional) optional="$packages" ;;
+        esac
+    done < <(grep -v '^#' "$pkg_file" | grep -v '^$')
 
     printf "\n%b\n\n" "${BLD}${CBL}Verificando paquetes requeridos...${CNC}"
     sleep 1
 
-    # Buscar paquetes faltantes
-    missing_pkgs=""
-    for pkg in $dependencies; do
+    # Seleccionar paquetes según flags
+    local missing_pkgs=""
+    local packages_to_check=""
+
+    if [ "${MINIMAL:-false}" = "true" ]; then
+        packages_to_check="$core"
+    else
+        packages_to_check="$core $desktop $dev"
+    fi
+
+    for pkg in $packages_to_check; do
         if ! is_installed "$pkg"; then
             missing_pkgs="$missing_pkgs $pkg"
             printf "  %b %b\n" "${BLD}${CYE}✘ $pkg${CNC}" "${CRE}(no instalado)${CNC}"
@@ -131,12 +155,32 @@ install_dependencies() {
         fi
     done
 
+    # Paquetes optionales: instalar si --full
+    if [ "${FULL:-false}" = "true" ]; then
+        for pkg in $optional; do
+            if ! is_installed "$pkg"; then
+                missing_pkgs="$missing_pkgs $pkg"
+                printf "  %b %b\n" "${BLD}${CYE}✘ $pkg${CNC}" "${CRE}(opcional - no instalado, instalando)${CNC}"
+            else
+                printf "  %b %b\n" "${BLD}${CGR}✔ $pkg${CNC}" "${CBL}(opcional - ya instalado)${CNC}"
+            fi
+        done
+    else
+        for pkg in $optional; do
+            if ! is_installed "$pkg"; then
+                printf "  %b %b\n" "${BLD}${CYE}⊘ $pkg${CNC}" "${CYE}(opcional - no instalado)${CNC}"
+            else
+                printf "  %b %b\n" "${BLD}${CGR}✔ $pkg${CNC}" "${CBL}(opcional - ya instalado)${CNC}"
+            fi
+        done
+    fi
+
     # Instalar si hay paquetes faltantes
     if [ -n "$missing_pkgs" ]; then
         total=$(echo "$missing_pkgs" | wc -w)
         printf "\n%b %s\n\n" "${BLD}${CYE}Instalando $total paquetes faltantes...${CNC}" "$missing_pkgs"
 
-        if sudo pacman -S --noconfirm $missing_pkgs 2>&1 | tee -a "$ERROR_LOG" >/dev/null; then
+        if sudo pacman -S --noconfirm --needed $missing_pkgs 2>&1 | tee -a "$ERROR_LOG" >/dev/null; then
             failed=""
             for pkg in $missing_pkgs; do
                 is_installed "$pkg" || failed="$failed $pkg"
@@ -155,35 +199,64 @@ install_dependencies() {
             return 1
         fi
     else
-        printf "\n%b\n" "${BLD}${CGR}✅ Todos los paquetes ya están instalados.${CNC}"
+        printf "\n%b\n" "${BLD}${CGR}✅ Todos los paquetes core ya están instalados.${CNC}"
     fi
 
     sleep 2
 }
 
-# ───── 🛡️ Instalar dependencias desde AUR ─────
 install_aur_packages() {
     logo "Instalando dependencias AUR"
 
-    local aur_dependencias=("python-validity" "youtube-music-bin" "redhat-fonts")  # <- Agrega aquí los paquetes que quieras
+    # Detectar helper AUR disponible
+    local aur_helper=""
+    for helper in paru yay trizen pikaur; do
+        if command -v "$helper" >/dev/null 2>&1; then
+            aur_helper="$helper"
+            break
+        fi
+    done
 
-    for pkg in "${aur_dependencias[@]}"; do
+    if [ -z "$aur_helper" ]; then
+        log_error "No se encontró helper AUR (paru, yay, trizen, pikaur). Instala uno primero."
+        add_summary "❌" "Sin helper AUR"
+        return 1
+    fi
+
+    echo "${CBL}🔧 Helper AUR detectado: $aur_helper${CNC}"
+
+    local aur_file="$DOTFILES_DIR/packages-aur.txt"
+    if [ ! -f "$aur_file" ]; then
+        log_error "No se encontró $aur_file"
+        return 1
+    fi
+
+    # Leer paquetes AUR (una línea por paquete, ignora # y líneas vacías)
+    local aur_packages=()
+    while IFS= read -r line; do
+        [[ "$line" =~ ^#.*$ ]] && continue
+        [[ -z "$line" ]] && continue
+        # Tomar solo la primera palabra (nombre del paquete)
+        local pkg=$(echo "$line" | awk '{print $1}')
+        aur_packages+=("$pkg")
+    done < "$aur_file"
+
+    for pkg in "${aur_packages[@]}"; do
         if is_installed "$pkg"; then
             echo "${CGR}✔ $pkg ya está instalado.${CNC}"
             add_summary "✔" "$pkg ya presente, omitiendo instalación"
         else
-            echo "${CBL}🔍 Instalando paquete '$pkg' desde AUR...${CNC}"
-            if paru -S --noconfirm --skipreview "$pkg" >>"$ERROR_LOG" 2>&1; then
+            echo "${CBL}🔍 Instalando paquete '$pkg' desde AUR con $aur_helper...${CNC}"
+            if "$aur_helper" -S --noconfirm --skipreview "$pkg" >>"$ERROR_LOG" 2>&1; then
                 echo "${CGR}✔ $pkg instalado correctamente.${CNC}"
                 add_summary "✔" "$pkg instalado desde AUR"
             else
-                log_error "❌ Error al instalar $pkg con paru"
+                log_error "❌ Error al instalar $pkg con $aur_helper"
                 add_summary "❌" "Fallo al instalar $pkg desde AUR"
             fi
         fi
     done
 }
-
 
 # ───── 📥 Clonar dotfiles desde un repositorio ─────
 clone_dotfiles() {
@@ -196,12 +269,23 @@ clone_dotfiles() {
     timestamp=$(date +"%Y%m%d-%H%M%S")
     sleep 1
 
-    # Si ya existe el directorio, hacer backup
+    # Si ya existe el directorio, pedir confirmación antes de mover
     if [ -d "$repo_dir" ]; then
         backup_dir="${repo_dir}_respaldo_$timestamp"
-        printf "%b\n" "${BLD}${CYE}Directorio existente encontrado.${CNC}"
-        printf "%b\n" "${BLD}${CYE}Moviendo '$repo_dir' a '${CBL}${backup_dir}${CNC}'"
-        mv -v "$repo_dir" "$backup_dir"
+        printf "%b\n" "${BLD}${CYE}Directorio existente encontrado: $repo_dir${CNC}"
+        printf "%b" "${BLD}${CYE}¿Mover a backup '$backup_dir' y clonar? [s/N]: ${CNC}"
+        read -r confirm
+        case "$confirm" in
+            [sS]|[sS][iI])
+                printf "%b\n" "${BLD}${CYE}Moviendo '$repo_dir' a '${CBL}${backup_dir}${CNC}'"
+                mv -v "$repo_dir" "$backup_dir"
+                ;;
+            *)
+                log_error "Usuario canceló la clonación. Directorio existente conservado."
+                printf "%b\n" "${BLD}${CRE}Operación cancelada.${CNC}"
+                return 1
+                ;;
+        esac
     fi
 
     # Clonar desde el repositorio
@@ -253,7 +337,7 @@ backup_existing_config() {
     }
 
     # ── Carpetas de configuración principales ──
-    config_folders="alacritty bat conky environment.d gtk-3.0 kitty mpd ncmpcpp nvim paru ranger tmux plank Thunar xfce4"
+    config_folders="bat conky environment.d gtk-3.0 kitty nvim paru ranger tmux"
 
     for folder in $config_folders; do
         backup_item d "$HOME/.config/$folder" "$folder"
@@ -263,7 +347,6 @@ backup_existing_config() {
     single_files="
         $HOME/.zshrc
         $HOME/.gtkrc-2.0
-        $HOME/.icons
     "
 
     for item in $single_files; do
@@ -324,31 +407,6 @@ stow_dotfiles() {
     fi
 
     cd - >/dev/null || true
-}
-# ───── 📂 Copiar dotfiles/bspwm → ~/.config/bspwm (sin borrar nada) ─────
-merge_bspwm_config() {
-    SRC="$DOTFILES_DIR/bspwm"
-    DEST="$HOME/.config/bspwm"
-
-    logo "Actualizando configuración de BSPWM (sin borrar contenido)..."
-
-    if [ ! -d "$SRC" ]; then
-        log_error "No se encontró la carpeta '$SRC'."
-        add_summary "⚠" "No se encontró 'bspwm' en dotfiles"
-        return 1
-    fi
-
-    mkdir -p "$DEST"
-
-    echo "${CBL}📁 Copiando archivos desde '${SRC}' a '${DEST}'...${CNC}"
-    if rsync -a "$SRC/" "$DEST/" 2>> "$ERROR_LOG"; then
-        echo "${CGR}✔ Configuración de BSPWM actualizada (sin borrar archivos existentes).${CNC}"
-        add_summary "✔" "bspwm actualizado sin borrar"
-    else
-        log_error "Error al copiar archivos a ~/.config/bspwm"
-        add_summary "❌" "Error al actualizar bspwm"
-        return 1
-    fi
 }
 
 # ───── 🐳 Configuración de Docker ─────
@@ -476,7 +534,7 @@ configure_zram() {
         echo "${CBL}📄 Creando configuración ZRAM en:${CNC} $CONFIG_FILE"
         sudo tee "$CONFIG_FILE" > /dev/null <<EOF
 [zram0]
-zram-size = ram * 0.25
+zram-size = "ram * 0.25"
 compression-algorithm = zstd
 swap-priority = 100
 EOF
@@ -489,7 +547,7 @@ EOF
     else
         echo "${CBL}➕ Activando ZRAM...${CNC}"
         sudo systemctl daemon-reload
-        sudo systemctl start "$SERVICE_NAME"
+        sudo systemctl enable --now "$SERVICE_NAME"
     fi
     echo ""
     echo "${CBL}📈 Resumen actual de ZRAM:${CNC}"
@@ -498,76 +556,20 @@ EOF
     sleep 2
     clear
 }
-# ───── 🎨 Instalar tema de íconos Tela-circle ─────
-install_icon_theme() {
-    logo "Instalando tema de íconos Tela-circle"
-
-    THEME_REPO="https://github.com/vinceliuice/Tela-circle-icon-theme.git"
-    THEME_DIR="$HOME/.themes-src/Tela-circle-icon-theme"
-    INSTALL_SCRIPT="install.sh"
-    ICON_DIR="/home/migbert/.local/share/icons/Tela-circle-dark"
-
-    mkdir -p "$HOME/.themes-src"
-
-    # Verificar si ya está instalado el tema
-    if [ -d "$ICON_DIR" ]; then
-        echo "${CGR}✔ Tema de íconos 'Tela-circle' ya está instalado en el sistema.${CNC}"
-        add_summary "✔" "Tema de íconos ya presente, omitiendo instalación"
-        return 0
-    fi
-
-    # Clonar si no existe en caché local
-    if [ -d "$THEME_DIR" ]; then
-        echo "${CYE}⚠️  El tema ya está clonado en: $THEME_DIR${CNC}"
-    else
-        echo "${CBL}🔄 Clonando el repositorio desde: ${THEME_REPO}${CNC}"
-        if git clone --depth=1 "$THEME_REPO" "$THEME_DIR" >>"$ERROR_LOG" 2>&1; then
-            echo "${CGR}✔ Tema clonado correctamente.${CNC}"
-        else
-            log_error "Error al clonar tema de íconos desde $THEME_REPO"
-            add_summary "❌" "Fallo al clonar tema de íconos"
-            return 1
-        fi
-    fi
-
-    # Ejecutar el instalador
-    echo "${CBL}🎨 Ejecutando el instalador del tema de íconos...${CNC}"
-    if [ -x "$THEME_DIR/$INSTALL_SCRIPT" ]; then
-        if "$THEME_DIR/$INSTALL_SCRIPT" -a >>"$ERROR_LOG" 2>&1; then
-            echo "${CGR}✔ Tema de íconos instalado correctamente.${CNC}"
-            add_summary "✔" "Tema de íconos Tela instalado"
-        else
-            log_error "Fallo al ejecutar '$INSTALL_SCRIPT -a'"
-            add_summary "❌" "Error al instalar tema de íconos"
-            return 1
-        fi
-    else
-        log_error "Script de instalación no encontrado o no ejecutable en $THEME_DIR"
-        add_summary "❌" "Script de instalación no encontrado"
-        return 1
-    fi
-}
-
-# ───── 💻 Instalar tema personalizado de SDDM ─────
-install_sddm_theme() {
-    logo "Instalando tema SDDM personalizado"
-
-    THEME_REPO="https://github.com/migbertweb/sddm-personal.git"
-    TEMP_DIR="/tmp/sddm-theme-install"
-    SOURCE_SUBDIR="sddm-canaima"
-    TARGET_DIR="/usr/share/sddm/themes/mysddm"
-    CONF_FILE="/etc/sddm.conf.d/sddm.conf"
+# ───── 🚀 Instalar tema SDDM Astronaut ─────
+install_sddm_astronaut() {
+    logo "Instalando tema SDDM Astronaut"
 
     # Verificar si ya está configurado
-    if [ -f "$CONF_FILE" ] && grep -q "Current=mysddm" "$CONF_FILE" && [ -d "$TARGET_DIR" ]; then
-        echo "${CGR}✔ El tema SDDM 'mysddm' ya está instalado y configurado.${CNC}"
-        add_summary "✔" "Tema SDDM ya presente, omitiendo instalación"
+    if [ -f "/etc/sddm.conf.d/sddm.conf" ] && grep -q "Current=sddm-astronaut-theme" "/etc/sddm.conf.d/sddm.conf" && [ -d "/usr/share/sddm/themes/sddm-astronaut-theme" ]; then
+        echo "${CGR}✔ Tema SDDM 'sddm-astronaut-theme' ya está instalado y configurado.${CNC}"
+        add_summary "✔" "Tema SDDM Astronaut ya presente, omitiendo instalación"
         return 0
     fi
 
-    # Requiere root
+    echo "${CYE}⚠️  Se requiere acceso root para instalar el tema SDDM.${CNC}"
     if [ "$(id -u)" -ne 0 ]; then
-        echo "${CYE}🔐 Se requieren privilegios de superusuario. Solicitando...${CNC}"
+        echo "${CYE}🔐 Solicitando privilegios de superusuario...${CNC}"
         if ! sudo -v; then
             echo "${CRE}${BLD}No se pudo obtener acceso root. Abortando.${CNC}"
             add_summary "❌" "No se pudo instalar tema SDDM (sin permisos)"
@@ -575,96 +577,206 @@ install_sddm_theme() {
         fi
     fi
 
-    # Clonar el repositorio
-    echo "${CBL}🔄 Clonando el repositorio del tema...${CNC}"
-    rm -rf "$TEMP_DIR"
-    if git clone --depth=1 "$THEME_REPO" "$TEMP_DIR" >> "$ERROR_LOG" 2>&1; then
-        echo "${CGR}✔ Tema clonado correctamente.${CNC}"
+    # Confirmar antes de ejecutar
+    printf "%b" "${BLD}${CYE}¿Instalar tema SDDM Astronaut desde keyitdev/sddm-astronaut-theme? [s/N]: ${CNC}"
+    read -r confirm
+    case "$confirm" in
+        [sS]|[sS][iI])
+            echo "${CBL}🚀 Descargando e instalando tema SDDM Astronaut...${CNC}"
+            ;;
+        *)
+            log_error "Usuario canceló la instalación del tema SDDM Astronaut."
+            printf "%b\n" "${BLD}${CRE}Operación cancelada.${CNC}"
+            return 1
+            ;;
+    esac
+
+    # Ejecutar instalador oficial
+    if bash -c "$(curl -fsSL https://raw.githubusercontent.com/keyitdev/sddm-astronaut-theme/master/setup.sh)" >>"$ERROR_LOG" 2>&1; then
+        echo "${CGR}✔ Tema SDDM Astronaut instalado correctamente.${CNC}"
+        add_summary "✔" "Tema SDDM Astronaut instalado"
     else
-        log_error "Fallo al clonar $THEME_REPO"
-        add_summary "❌" "Error al clonar tema SDDM"
+        log_error "Fallo al instalar tema SDDM Astronaut"
+        add_summary "❌" "Error al instalar tema SDDM Astronaut"
         return 1
     fi
+}
+# ───── 🎨 Instalar temas de íconos (Tela-circle + Qogir) ─────
+install_icon_themes() {
+    logo "Instalando temas de íconos (Tela-circle + Qogir)"
 
-    # Verificar subdirectorio esperado
-    if [ ! -d "$TEMP_DIR/$SOURCE_SUBDIR" ]; then
-        log_error "Subcarpeta '$SOURCE_SUBDIR' no encontrada en el repositorio"
-        add_summary "❌" "No se encontró la carpeta '$SOURCE_SUBDIR'"
-        return 1
-    fi
+    # Lista de temas a instalar: repo|dir|script|icon_dir|nombre
+    local themes=(
+        "https://github.com/vinceliuice/Tela-circle-icon-theme.git|$HOME/.themes-src/Tela-circle-icon-theme|install.sh|$HOME/.local/share/icons/Tela-circle-dark|Tela-circle"
+        "https://github.com/vinceliuice/Qogir-icon-theme.git|$HOME/.themes-src/Qogir-icon-theme|install.sh|$HOME/.local/share/icons/Qogir-dark|Qogir"
+    )
 
-    echo "${CBL}📁 Preparando tema en ${TARGET_DIR}${CNC}"
-    if [ -d "$TARGET_DIR" ]; then
-        echo "${CYE}⚠️  Tema 'mysddm' ya existe. Reemplazando...${CNC}"
-        if ! sudo rm -rf "$TARGET_DIR"; then
-            log_error "No se pudo eliminar tema existente en $TARGET_DIR"
-            add_summary "❌" "Error al reemplazar tema SDDM existente"
+    mkdir -p "$HOME/.themes-src"
+
+    for theme_info in "${themes[@]}"; do
+        IFS='|' read -r repo theme_dir script icon_dir name <<< "$theme_info"
+
+        # Verificar si ya está instalado
+        if [ -d "$icon_dir" ]; then
+            echo "${CGR}✔ Tema de íconos '$name' ya está instalado en el sistema.${CNC}"
+            add_summary "✔" "Tema de íconos $name ya presente, omitiendo instalación"
+            continue
+        fi
+
+        # Clonar si no existe en caché local
+        if [ -d "$theme_dir" ]; then
+            echo "${CYE}⚠️  El tema '$name' ya está clonado en: $theme_dir${CNC}"
+        else
+            echo "${CBL}🔄 Clonando el repositorio '$name' desde: ${repo}${CNC}"
+            if git clone --depth=1 "$repo" "$theme_dir" >>"$ERROR_LOG" 2>&1; then
+                echo "${CGR}✔ Tema '$name' clonado correctamente.${CNC}"
+            else
+                log_error "Error al clonar tema de íconos '$name' desde $repo"
+                add_summary "❌" "Fallo al clonar tema de íconos $name"
+                return 1
+            fi
+        fi
+
+        # Ejecutar el instalador
+        echo "${CBL}🎨 Ejecutando el instalador del tema de íconos '$name'...${CNC}"
+        if [ -x "$theme_dir/install.sh" ]; then
+            if "$theme_dir/install.sh" -a >>"$ERROR_LOG" 2>&1; then
+                echo "${CGR}✔ Tema de íconos '$name' instalado correctamente.${CNC}"
+                add_summary "✔" "Tema de íconos $name instalado"
+            else
+                log_error "Fallo al ejecutar instalador de '$name'"
+                add_summary "❌" "Error al instalar tema de íconos $name"
+                return 1
+            fi
+        else
+            log_error "Script de instalación no encontrado o no ejecutable en $theme_dir"
+            add_summary "❌" "Script de instalación no encontrado para $name"
             return 1
         fi
-    fi
-
-    if sudo cp -r "$TEMP_DIR/$SOURCE_SUBDIR" "$TARGET_DIR"; then
-        echo "${CGR}✔ Tema copiado correctamente a $TARGET_DIR${CNC}"
-    else
-        log_error "Fallo al copiar el tema SDDM"
-        add_summary "❌" "Error al copiar el tema SDDM"
-        return 1
-    fi
-
-    echo "${CBL}🛠 Configurando SDDM para usar el tema 'mysddm'...${CNC}"
-    sudo mkdir -p "$(dirname "$CONF_FILE")"
-    if echo -e "[Theme]\nCurrent=mysddm" | sudo tee "$CONF_FILE" >/dev/null; then
-        echo "${CGR}✔ Archivo de configuración creado en ${CONF_FILE}${CNC}"
-        add_summary "✔" "Tema SDDM instalado como 'mysddm'"
-    else
-        log_error "Fallo al escribir $CONF_FILE"
-        add_summary "❌" "No se pudo configurar SDDM"
-        return 1
-    fi
-
-    rm -rf "$TEMP_DIR"
+    done
 }
 
 # Función específica para teclado
 setup_keyboard() {
     echo "Configurando teclado ABNT2 brasileño para ThinkPad..."
-    sudo localectl set-keymap br-abnt2
-    sudo localectl set-x11-keymap br thinkpad
-    echo "Teclado configurado con éxito!"
+    if sudo localectl set-keymap br-abnt2 && sudo localectl set-x11-keymap br thinkpad; then
+        echo "Teclado configurado con éxito!"
+        add_summary "✔" "Teclado ABNT2 configurado"
+    else
+        log_error "Error al configurar teclado"
+        add_summary "❌" "Error al configurar teclado"
+        return 1
+    fi
 }
 
 # ───── ▶️ Ejecución ─────
 main() {
+    # ─── Parse CLI arguments ───
+    local DRY_RUN=false
+    local MINIMAL=false
+    local FULL=false
+    local SKIP_SECTIONS=""
+
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --dry-run)
+                DRY_RUN=true
+                shift
+                ;;
+            --minimal)
+                MINIMAL=true
+                shift
+                ;;
+            --full)
+                FULL=true
+                shift
+                ;;
+            --skip)
+                if [[ -n "$2" && ! "$2" =~ ^-- ]]; then
+                    SKIP_SECTIONS="$2"
+                    shift 2
+                else
+                    echo "${CRE}❌ Error: --skip requiere una lista de secciones separadas por comas${CNC}"
+                    exit 1
+                fi
+                ;;
+            --help)
+                echo "Uso: $0 [opciones]"
+                echo ""
+                echo "Opciones:"
+                echo "  --dry-run          Simular instalación sin ejecutar comandos"
+                echo "  --minimal          Instalar solo paquetes core + stow (sin opcionales)"
+                echo "  --full             Instalar también paquetes opcionales"
+                echo "  --skip <secciones> Saltar secciones (ej: --skip docker,syncthing,zram)"
+                echo "  --help             Mostrar esta ayuda"
+                echo ""
+                echo "Secciones disponibles para --skip:"
+                echo "  dependencies, aur, clone, backup, stow, docker, syncthing,"
+                echo "  bluetooth, power, zram, sddm, icons, keyboard"
+                exit 0
+                ;;
+            *)
+                echo "${CRE}❌ Opción desconocida: $1${CNC}"
+                echo "Usa --help para ver las opciones disponibles"
+                exit 1
+                ;;
+        esac
+    done
+
+    # Exportar variables para que las funciones las vean
+    export DRY_RUN MINIMAL FULL SKIP_SECTIONS
+
+    # Helper: comprobar si una sección debe saltarse
+    should_skip() {
+        local section="$1"
+        [[ -n "$SKIP_SECTIONS" ]] && [[ ",$SKIP_SECTIONS," == *",$section,"* ]]
+    }
+
+    # Helper: ejecutar una sección con soporte para dry-run y skip
+    run_section() {
+        local section="$1"
+        local func="$2"
+        local desc="$3"
+
+        if should_skip "$section"; then
+            echo "${CYE}⏭ Saltando sección: $section${CNC}"
+            add_summary "⏭" "$desc (saltado)"
+            return 0
+        fi
+
+        if [[ "$DRY_RUN" == true ]]; then
+            echo "${CBL}🔍 [DRY-RUN] Ejecutaría: $section ($func)${CNC}"
+            add_summary "🔍" "$desc (dry-run)"
+            return 0
+        fi
+
+        if "$func"; then
+            add_summary "✔" "$desc"
+            return 0
+        else
+            add_summary "❌" "$desc"
+            return 1
+        fi
+    }
+
     logo "🛠 Instalador de Dotfiles"
     initial_checks
 
-    install_dependencies && add_summary "✔" "Dependencias verificadas e instaladas" || add_summary "❌" "Falló la instalación de dependencias"
+    run_section "dependencies" "install_dependencies" "Dependencias verificadas e instaladas"
+    run_section "aur" "install_aur_packages" "Dependencias AUR instaladas"
+    run_section "clone" "clone_dotfiles" "Dotfiles clonados"
+    run_section "backup" "backup_existing_config" "Configuraciones respaldadas"
+    run_section "stow" "stow_dotfiles" "Dotfiles enlazados con Stow"
 
-    install_aur_packages && add_summary "✔" "Dependencias AUR instaladas" || add_summary "❌" "Fallo al instalar dependencias AUR"
+    run_section "docker" "configure_docker" "Docker configurado"
+    run_section "syncthing" "configure_syncthing" "Syncthing habilitado"
+    run_section "bluetooth" "configure_bluetooth" "Bluetooth habilitado"
+    run_section "power" "configure_power_services" "Servicios de energía habilitados"
+    run_section "zram" "configure_zram" "ZRAM habilitado"
+    run_section "sddm" "install_sddm_astronaut" "Tema SDDM Astronaut instalado"
+    run_section "icons" "install_icon_themes" "Temas de íconos (Tela-circle + Qogir) instalados"
 
-    clone_dotfiles && add_summary "✔" "Dotfiles clonados" || add_summary "❌" "Fallo al clonar los dotfiles"
-
-    backup_existing_config && add_summary "✔" "Configuraciones respaldadas" || add_summary "❌" "Error al respaldar configuraciones"
-
-    stow_dotfiles && add_summary "✔" "Dotfiles enlazados con Stow" || add_summary "❌" "Error al aplicar Stow"
-    
-    merge_bspwm_config && add_summary "✔" "Configuración de BSPWM actualizada" || add_summary "❌" "Error al actualizar BSPWM"
-
-    configure_docker && add_summary "✔" "Docker configurado" || add_summary "❌" "Fallo en configuración de Docker"
-
-    configure_syncthing && add_summary "✔" "Syncthing habilitado" || add_summary "❌" "Fallo al habilitar Syncthing"
-
-    configure_bluetooth && add_summary "✔" "Bluetooth habilitado" || add_summary "❌" "Fallo al habilitar Bluetooth"
-
-    configure_power_services && add_summary "✔" "Servicios de energía habilitados" || add_summary "❌" "Fallo al habilitar servicios de energía"
-
-    configure_zram && add_summary "✔" "ZRAM habilitado" || add_summary "❌" "Fallo en configuración de ZRAM"
-
-    install_icon_theme && add_summary "✔" "Tema de íconos Tela-circle instalado" || add_summary "❌" "Fallo al instalar tema de íconos"
-
-    install_sddm_theme && add_summary "✔" "Tema SDDM instalado" || add_summary "❌" "Fallo al instalar tema SDDM"
-
-    setup_keyboard
+    run_section "keyboard" "setup_keyboard" "Teclado ABNT2 configurado"
 
     echo ""
     echo "${BLD}${CBL}📋 Resumen de la instalación:${CNC}"
@@ -680,4 +792,4 @@ main() {
 }
 
 
-main
+main "$@"

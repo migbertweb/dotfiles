@@ -1,0 +1,6 @@
+# Paquetes AUR — Uno por línea
+# Formato: paquete [comentario opcional]
+
+python-validity          # Fingerprint driver (ThinkPad T480)
+youtube-music-bin        # YouTube Music desktop client
+# redhat-fonts           # Removed - not used
