@@ -35,6 +35,10 @@ config/gtk-3.0/gtk.css
 
 # ─── DMS auto-generated (solo si DMS regenera; los .lua actuales son canónicos) ───
 # (vacío — los dms/*.lua ahora son los archivos canónicos del repo)
+# Configs regeneradas por dux-shell/DMS cada ~10 min (Matugen hooks):
+config/hypr/dms/colors.lua
+config/kitty/dank-tabs.conf
+config/kitty/dank-theme.conf
 
 # ─── Wallpapers y assets sueltos ───
 config/hypr/cachyos*.png
