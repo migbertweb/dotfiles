@@ -1,164 +1,224 @@
 -- ============================================
--- Window Rules (migrated from windowrules.conf)
+-- Window Rules (migrado desde dms/windowrules.conf)
 -- ============================================
 
--- GNOME apps: rounded corners
+-- ========== REGLAS GLOBALES ==========
+
+-- GNOME apps: esquinas redondeadas
 hl.window_rule({
-    match    = { class = "^(org%.gnome%.)" },
+    match    = { class = "^(org\\.gnome\\.)" },
     rounding = 20,
 })
 
--- Terminals and dev tools: tiled
+-- Terminales y herramientas: en tile
 hl.window_rule({
-    match = { class = "^(org%.wezfurlong%.wezterm|gnome-control-center|pavucontrol|nm-connection-editor)$" },
+    match = { class = "^(org\\.wezfurlong\\.wezterm|gnome-control-center|pavucontrol|nm-connection-editor)$" },
     tile  = true,
 })
 
--- Utility apps: floating
+-- ========== VENTANAS FLOTANTES SIMPLES ==========
+
 hl.window_rule({
-    match = { class = "^(gnome-calculator|galculator|blueman-manager|xdg-desktop-portal|zoom)$" },
+    match     = { class = "^(gnome-calculator|galculator|blueman-manager|xdg-desktop-portal|zoom)$" },
+    float     = true,
+    animation = "popin",
+})
+
+-- Firefox Picture-in-Picture
+hl.window_rule({
+    match = { class = "^(firefox)$", title = "^(Picture-in-Picture)$" },
     float = true,
 })
 
--- Firefox Picture-in-Picture: floating
+-- KDE Connect daemon
 hl.window_rule({
-    match = { class = "^(firefox)$", title = "^(Picture%-in%-Picture)$" },
-    float = true,
+    match     = { class = "^(org\\.kde\\.kdeconnect\\.daemon)$" },
+    float     = true,
+    animation = "popin",
 })
 
--- Image viewer: floating with size
+-- ========== VENTANAS FLOTANTES CON DIMENSIONES ==========
+
+-- Viewnior
 hl.window_rule({
-    match  = { class = "^(viewnior)$" },
-    float  = true,
-    size   = { 800, 600 },
-    center = true,
+    match     = { class = "^(viewnior)$" },
+    float     = true,
+    animation = "slide",
+    size      = { 800, 600 },
+    center    = true,
 })
 
--- Flameshot: floating with size
+-- Flameshot
 hl.window_rule({
-    match  = { class = "^(flameshot)$" },
-    float  = true,
-    size   = { 600, 400 },
-    center = true,
+    match     = { class = "^(flameshot)$" },
+    float     = true,
+    animation = "gnomed",
+    size      = { 600, 400 },
+    center    = true,
 })
 
--- Pavucontrol: floating with size
+-- Pavucontrol
 hl.window_rule({
-    match  = { class = "^(pavucontrol)$" },
-    float  = true,
-    size   = { 600, 400 },
-    center = true,
+    match     = { class = "^(pavucontrol)$" },
+    float     = true,
+    animation = "popin",
+    size      = { 600, 400 },
+    center    = true,
 })
 
--- Blueman-manager: floating with size
+-- Blueman-manager
 hl.window_rule({
-    match  = { class = "^(blueman-manager)$" },
-    float  = true,
-    size   = { 800, 600 },
-    center = true,
+    match     = { class = "^(blueman-manager)$" },
+    float     = true,
+    animation = "slide",
+    size      = { 800, 600 },
+    center    = true,
 })
 
--- Transmission: floating with size
+-- Transmission
 hl.window_rule({
-    match  = { class = "^(transmission-gtk|transmission-qt)$" },
-    float  = true,
-    size   = { 900, 600 },
-    center = true,
+    match     = { class = "^(transmission-gtk|transmission-qt)$" },
+    float     = true,
+    animation = "gnomed",
+    size      = { 900, 600 },
+    center    = true,
 })
 
--- Megasync: floating centered
+-- Megasync
 hl.window_rule({
-    match  = { class = "^(nz%.co%.mega%.megasync)$" },
-    float  = true,
-    center = true,
+    match     = { class = "^(nz\\.co\\.mega\\.megasync)$" },
+    float     = true,
+    animation = "popin",
+    center    = true,
 })
 
--- Kitty floating: floating with size
+-- Kitty floating
 hl.window_rule({
-    match  = { class = "^(kitty-floating)$" },
-    float  = true,
-    size   = { 1280, 770 },
-    center = true,
+    match     = { class = "^(kitty-floating)$" },
+    float     = true,
+    animation = "slide",
+    size      = { 1280, 770 },
+    center    = true,
 })
 
--- BotFather mini app: floating
+-- BotFather mini app
 hl.window_rule({
-    match = { title = "^(Miniapp: BotFather)$" },
-    float = true,
+    match     = { title = "^(Miniapp: BotFather)$" },
+    float     = true,
+    animation = "gnomed",
 })
 
--- scrcpy: floating
+-- scrcpy
 hl.window_rule({
-    match = { class = "^(scrcpy)$" },
-    float = true,
+    match     = { class = "^(scrcpy)$" },
+    float     = true,
+    animation = "popin",
 })
 
--- Waydroid: workspace 9, floating with size
+-- Waydroid
 hl.window_rule({
     match     = { class = "^(Waydroid)$" },
     workspace = 9,
     float     = true,
+    animation = "slide",
     size      = { 1300, 900 },
 })
 
--- AgentPiro: floating, size, and position
+-- Viernes Chat (Hermes floating window)
 hl.window_rule({
-    match = { title = "^(AgentPiro - Asistente Personal)$" },
-    float = true,
-    size  = { 700, 950 },
-    move  = "100%-w-20 100%-h-20",
+    match     = { title = "^(Viernes Chat)$" },
+    float     = true,
+    center    = false,
+    size      = { 700, 900 },
+    move      = { 1210, 120 },
+    pin       = true,
+    animation = "slide",
+    opacity   = "0.90",
 })
 
--- Workspace assignments
+-- Picture-in-Picture global
+hl.window_rule({
+    match     = { title = "^(Picture-in-Picture)$" },
+    float     = true,
+    center    = false,
+    pin       = true,
+    animation = "slide",
+    opacity   = "1",
+})
+
+-- ========== ASIGNACIONES DE WORKSPACE ==========
+
+-- Workspace 1: Terminales
 hl.window_rule({
     match     = { class = "^(kitty|alacritty|gnome-terminal|terminator|xterm)$" },
-    workspace = 1,
     float     = false,
+    workspace = 1,
+    animation = "gnomed",
 })
 
+-- Workspace 2: Navegadores
 hl.window_rule({
-    match     = { class = "^(brave-browser|google-chrome|firefox|brave-origin-beta)$" },
+    match     = { class = "^(brave-browser|google-chrome|firefox|helium|helium-browser|brave-origin-beta|zen)$" },
     workspace = 2,
+    animation = "popin",
 })
 
+-- Workspace 3: Gestores de archivos
 hl.window_rule({
-    match     = { class = "^(thunar|nautilus|dolphin|pcmanfm|nemo|org%.gnome%.Nautilus)$" },
+    match     = { class = "^(thunar|nautilus|dolphin|pcmanfm|nemo|org\\.gnome\\.Nautilus)$" },
     workspace = 3,
+    opacity   = "0.95",
+    animation = "slide",
 })
 
+-- Workspace 4: Editores / IDEs
 hl.window_rule({
     match     = { class = "^(antigravity|Antigravity|Code|vscodium|codium|sublime_text|gedit|kate|geany|mousepad)$" },
     workspace = 4,
+    opacity   = "0.95",
+    animation = "gnomed",
 })
 
+-- Workspace 5: Mensajería
 hl.window_rule({
-    match     = { class = "^(discord|org%.telegram%.desktop|signal|whatsapp-for-linux|element|com%.rtosta%.zapzap)$" },
+    match     = { class = "^(discord|org\\.telegram\\.desktop|signal|whatsapp-for-linux|element|com\\.rtosta\\.zapzap|org\\.mozilla\\.Thunderbird)$" },
     workspace = 5,
+    animation = "popin",
 })
 
+-- Workspace 6: Multimedia / herramientas
 hl.window_rule({
-    match     = { class = "^(resolve|kdenlive|org%.kde%.kdenlive|pavucontrol|blueman-manager|gnome-control-center|systemsettings)$" },
+    match     = { class = "^(resolve|kdenlive|org\\.kde\\.kdenlive|pavucontrol|blueman-manager|gnome-control-center|systemsettings|Hermes)$" },
     workspace = 6,
+    animation = "slide",
 })
 
+-- Workspace 7: VirtualBox (fullscreen)
 hl.window_rule({
     match      = { class = "^(VirtualBox)$" },
     workspace  = 7,
     float      = false,
     fullscreen = 1,
+    animation  = "gnomed",
 })
 
+-- Workspace 7: YouTube Music / Inkscape
 hl.window_rule({
-    match     = { class = "^(VirtualBox|com%.github%.th_ch%.youtube_music|org%.inkscape%.Inkscape)$" },
+    match     = { class = "^(VirtualBox|com\\.github\\.th_ch\\.youtube_music|org\\.inkscape\\.Inkscape)$" },
     workspace = 7,
+    animation = "popin",
 })
 
+-- Workspace 8: Edición avanzada
 hl.window_rule({
     match     = { class = "^(gimp|inkscape|Audacity|obsidian)$" },
     workspace = 8,
+    animation = "slide",
 })
 
+-- Workspace 9: OBS Studio / Steam
 hl.window_rule({
-    match     = { class = "^(com%.obsproject%.Studio|steam)$" },
+    match     = { class = "^(com\\.obsproject\\.Studio|steam)$" },
     workspace = 9,
+    animation = "gnomed",
 })

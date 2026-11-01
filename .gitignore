@@ -1,20 +1,48 @@
-mpd/.config/mpd/mpd.state
-mpd/.config/mpd/playlists/
-mpd/.config/mpd/mpd.db
-nvim/.config/nvim/lazy-lock.json
-bspwm/config/zsh/zhistory
-bspwm/config/mpd/state
+# ─── MPD (base de datos y estado en tiempo real) ───
+config/mpd/mpd.db
+config/mpd/mpdstate
+config/mpd/playlists/
+
+# ─── NVIM (lock file, cache, logs) ───
+config/nvim/lazy-lock.json
+config/nvim/backup/
+
+# ─── BSPWM (historial, estado de mpd, pycache) ───
+bspwm/rices/piro/scripts/gmail/__pycache__/
+bspwm/rices/piro/scripts/gmail/*.pyc
+
+# ─── Logs y errores ───
 RiceError.log
-bspwm/config/nvim/lazy-lock.json
-config/alacritty/dank-theme.toml
-config/gtk-3.0/dank-colors.css
-config/hypr/dms/colors.conf
-config/kitty/dank-tabs.conf
-config/kitty/dank-theme.conf
-config/nvim/lua/plugins/dankcolors.lua
-config/alacritty/dank-theme.toml
-config/gtk-3.0/dank-colors.css
-config/hypr/dms/colors.conf
-config/kitty/dank-tabs.conf
-config/kitty/dank-theme.conf
-config/nvim/lua/plugins/dankcolors.lua
+dotfiles_install_error.log
+installer_log_*.log
+
+# ─── DMS (snapshots automáticos y configs generadas) ───
+config/hypr/.dms-backups/
+config/hypr/dms/.vscode/
+
+# ─── Hyprland (migración en curso — lua/ es la nueva fuente) ───
+config/hypr/lua/
+
+# ─── Backups y archivos temporales ───
+config/hypr/*.backup*
+config/hypr/*.bak
+config/hypr/Otros/*.backup*
+config/hypr/scripts/*.back
+config/kitty/*.backup*
+config/kitty/*.bak
+config/gtk-3.0/*.backup*
+config/gtk-3.0/gtk.css
+
+# ─── DMS auto-generated (solo si DMS regenera; los .lua actuales son canónicos) ───
+# (vacío — los dms/*.lua ahora son los archivos canónicos del repo)
+
+# ─── Wallpapers y assets sueltos ───
+config/hypr/cachyos*.png
+config/hypr/Otros/hyprlock.png
+bspwm/rices/piro/walls/
+
+# ─── Fastfetch (subrepo incrustado) ───
+misc/share/fastfetch/.git/
+
+# ─── Otros ───
+face/

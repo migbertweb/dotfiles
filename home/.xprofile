@@ -1,5 +1,8 @@
 #!/bin/sh
+# Variables de entorno X aplicadas antes de iniciar el compositor.
 
 # Tema de Qt
 export QT_QPA_PLATFORMTHEME=qt5ct
 
+# DPI y cursor (X resources se aplican vía xrdb)
+export XFT_DPI=102

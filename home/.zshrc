@@ -5,7 +5,8 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 #
-
+GITSTATUS_LOG_LEVEL=DEBUG
+TERM=xterm-256color 
 #
 export VISUAL="${EDITOR}"
 export EDITOR='vscodium --wait'
@@ -33,6 +34,9 @@ if [ -d "$HOME/.config/composer/vendor/bin" ] ;
   then PATH="$HOME/.config/composer/vendor/bin:$PATH"
 fi
 # INSTALACION DE ZINIT
+# Guard: zinit/p10k/autocomplete necesitan TTY. En shells no interactivos
+# (agente, cron, systemd, `zsh -c`) no se cargan -> sin ruido ni overhead.
+if [[ -o interactive ]]; then
 ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
 [ ! -d $ZINIT_HOME ] && mkdir -p "$(dirname $ZINIT_HOME)"
 [ ! -d $ZINIT_HOME/.git ] && git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
@@ -60,6 +64,7 @@ zinit cdreplay -q
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+fi  # [[ -o interactive ]]
 
 # OPTIONS
 HISTFILE=~/.config/zsh/zhistory
