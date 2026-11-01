@@ -106,14 +106,14 @@ install_dependencies() {
     logo "Instalando paquetes necesarios desde los repositorios oficiales..."
     sleep 1
 
-    # Actualizar mirrors si reflector está instalado
-    if is_installed reflector; then
-        printf "%b\n" "${BLD}${CGR}Actualizando lista de mirrors con reflector...${CNC}"
-        sudo reflector --verbose --age 12 --fastest 10 --score 10 --protocol https \
-                       --latest 5 --sort rate --save /etc/pacman.d/mirrorlist
-        sudo pacman -Syy
-    else
-        printf "%b\n" "${BLD}${CYE}Reflector no está instalado. Saltando actualización de mirrors...${CNC}"
+    # Instalar repositorio Chaotic AUR
+    if [ ! -f /etc/pacman.d/chaotic-mirrorlist ]; then
+        printf "%b\n" "${BLD}${CGR}Instalando repositorio Chaotic AUR...${CNC}"
+        sudo pacman-key --recv-key F38B6A15A3304425
+        sudo pacman-key --lsign-key F38B6A15A3304425
+        printf "[chaotic-aur]\nInclude = /etc/pacman.d/chaotic-mirrorlist\n" | sudo tee /etc/pacman.d/chaotic-mirrorlist
+        sudo pacman -Sy chaotic-keyring chaotic-mirrorlist
+        printf "%b\n" "${BLD}${CGR}Repositorio Chaotic AUR instalado.\n${CNC}"
     fi
 
     local pkg_file="$DOTFILES_DIR/packages-standard.txt"
@@ -669,6 +669,35 @@ setup_keyboard() {
     fi
 }
 
+# ───── 🔧 Copiar servicios systemd a .config/systemd/user ─────
+copy_systemd_services() {
+    logo "Copiando servicios systemd a .config/systemd/user"
+    
+    local src_dir="$DOTFILES_DIR/config/systemd"
+    local dest_dir="$HOME/.config/systemd/user"
+    
+    if [ ! -d "$src_dir" ]; then
+        log_error "Directorio systemd no encontrado en dotfiles: $src_dir"
+        add_summary "⚠" "No hay servicios systemd para copiar"
+        return 0
+    fi
+    
+    mkdir -p "$dest_dir"
+    
+    # Copiar todos los archivos y directorios (no enlazar)
+    if cp -r "$src_dir"/* "$dest_dir"/ 2>>"$ERROR_LOG"; then
+        echo "${CGR}✔ Servicios systemd copiados a $dest_dir${CNC}"
+        add_summary "✔" "Servicios systemd copiados"
+        
+        # Recargar daemon y habilitar servicios si es necesario
+        systemctl --user daemon-reload 2>>"$ERROR_LOG" || true
+    else
+        log_error "Error al copiar servicios systemd"
+        add_summary "❌" "Error al copiar servicios systemd"
+        return 1
+    fi
+}
+
 # ───── ▶️ Ejecución ─────
 main() {
     # ─── Parse CLI arguments ───
@@ -767,6 +796,7 @@ main() {
     run_section "clone" "clone_dotfiles" "Dotfiles clonados"
     run_section "backup" "backup_existing_config" "Configuraciones respaldadas"
     run_section "stow" "stow_dotfiles" "Dotfiles enlazados con Stow"
+    run_section "systemd" "copy_systemd_services" "Servicios systemd copiados"
 
     run_section "docker" "configure_docker" "Docker configurado"
     run_section "syncthing" "configure_syncthing" "Syncthing habilitado"

@@ -1,0 +1,78 @@
+# Guía Resumida: Configurar rclone con Google Drive
+
+## Instalación
+```bash
+sudo pacman -S rclone
+```
+
+## Configuración inicial
+```bash
+rclone config
+```
+
+1. Elige `n` para crear nuevo remote
+2. Nombre: `gdrive` (o el que prefieras)
+3. Tipo: `drive`
+4. Cliente ID/Secret: deja vacío (usará defaults de Google)
+5. Escoge opción 1 – Use web browser
+6. Abre el navegador y autoriza
+7. Espera a que termine y guarda configuración
+
+## Comandos básicos
+```bash
+# Ver contenido
+rclone ls gdrive:
+
+# Subir carpeta local a Drive
+rclone copy /home/migbert/Documentos gdrive:Backup/Documentos
+
+# Descargar
+rclone copy gdrive:Backup/Documentos /home/migbert/Documentos
+
+# Sincronizar bidireccional
+rclone sync /home/migbert/Documentos gdrive:Backup/Documentos
+
+# Montar Drive como carpeta local (requiere fusermount)
+rclone mount gdrive: /mnt/gdrive --vfs-cache-mode writes
+```
+
+## Servicio systemd (autobackup)
+Crea `~/.config/systemd/user/rclone-gdrive.service`:
+```ini
+[Unit]
+Description=Rclone backup to Google Drive
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/rclone sync /home/migbert/Backups gdrive:Backup/Backups
+```
+
+Crea `~/.config/systemd/user/rclone-gdrive.timer`:
+```ini
+[Unit]
+Description=Daily rclone backup
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Habilitar:
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now rclone-gdrive.timer
+```
+
+## Tips
+- Usa `rclone config show` para ver remotes
+- Para archivos grandes usa `--transfers 4 --checkers 8`
+- Ver logs: `journalctl --user -u rclone-gdrive.service`
+- Backup incremental: `rclone copy --backup-dir gdrive:Backup/old/`
+
+## Referencias
+- https://rclone.org/drive/
+- https://rclone.org/commands/rclone_mount/ 
