@@ -560,11 +560,11 @@ Disable_BDPROCHOT: False
 
 [AC]
 Update_Rate_s: 5
-PL1_Tdp_W: 30
+PL1_Tdp_W: 20
 PL1_Duration_s: 28
 PL2_Tdp_W: 44
 PL2_Duration_S: 2.44
-Trip_Temp_C: 90
+Trip_Temp_C: 82
 cTDP: 0
 Disable_BDPROCHOT: False
 
@@ -594,10 +594,10 @@ fans:
 levels:
    - [0, 0, 52]
    - [1, 48, 60]
-   - [2, 56, 68]
-   - [3, 64, 76]
-   - [7, 72, 85]
-   - ["level auto", 80, 255]
+   - [2, 56, 70]
+   - [3, 64, 78]
+   - [4, 72, 84]
+   - ["level auto", 82, 255]
 EOF
 
     # TLP: EPP agresivo en AC (respuesta), conservador en batería
