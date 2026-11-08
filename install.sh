@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 set -euo pipefail
 
 # ╔════════════════════════════════════╗
@@ -107,12 +107,13 @@ install_dependencies() {
     sleep 1
 
     # Instalar repositorio Chaotic AUR
-    if [ ! -f /etc/pacman.d/chaotic-mirrorlist ]; then
+    if ! grep -q '^\[chaotic-aur\]' /etc/pacman.conf 2>/dev/null; then
         printf "%b\n" "${BLD}${CGR}Instalando repositorio Chaotic AUR...${CNC}"
-        sudo pacman-key --recv-key F38B6A15A3304425
-        sudo pacman-key --lsign-key F38B6A15A3304425
-        printf "[chaotic-aur]\nInclude = /etc/pacman.d/chaotic-mirrorlist\n" | sudo tee /etc/pacman.d/chaotic-mirrorlist
-        sudo pacman -Sy chaotic-keyring chaotic-mirrorlist
+        sudo pacman-key --recv-key 3056513887B78AEB --keyserver keyserver.ubuntu.com
+        sudo pacman-key --lsign-key 3056513887B78AEB
+        sudo pacman -U --noconfirm 'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-keyring.pkg.tar.zst' 'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-mirrorlist.pkg.tar.zst'
+        printf '\n[chaotic-aur]\nInclude = /etc/pacman.d/chaotic-mirrorlist\n' | sudo tee -a /etc/pacman.conf
+        sudo pacman -Syu --noconfirm
         printf "%b\n" "${BLD}${CGR}Repositorio Chaotic AUR instalado.\n${CNC}"
     fi
 
@@ -180,7 +181,7 @@ install_dependencies() {
         total=$(echo "$missing_pkgs" | wc -w)
         printf "\n%b %s\n\n" "${BLD}${CYE}Instalando $total paquetes faltantes...${CNC}" "$missing_pkgs"
 
-        if sudo pacman -S --noconfirm --needed $missing_pkgs 2>&1 | tee -a "$ERROR_LOG" >/dev/null; then
+        if sudo pacman -S --noconfirm --needed $missing_pkgs; then
             failed=""
             for pkg in $missing_pkgs; do
                 is_installed "$pkg" || failed="$failed $pkg"
@@ -247,7 +248,9 @@ install_aur_packages() {
             add_summary "✔" "$pkg ya presente, omitiendo instalación"
         else
             echo "${CBL}🔍 Instalando paquete '$pkg' desde AUR con $aur_helper...${CNC}"
-            if "$aur_helper" -S --noconfirm --skipreview "$pkg" >>"$ERROR_LOG" 2>&1; then
+            local aur_flags=(-S --noconfirm)
+            [ "$aur_helper" = "paru" ] && aur_flags+=(--skipreview)
+            if "$aur_helper" "${aur_flags[@]}" "$pkg"; then
                 echo "${CGR}✔ $pkg instalado correctamente.${CNC}"
                 add_summary "✔" "$pkg instalado desde AUR"
             else
@@ -290,7 +293,7 @@ clone_dotfiles() {
 
     # Clonar desde el repositorio
     printf "%b\n" "${BLD}${CBL}Clonando desde: ${repo_url}${CNC}"
-    if git clone --depth=1 "$repo_url" "$repo_dir" >> "$ERROR_LOG" 2>&1; then
+    if git clone --depth=1 "$repo_url" "$repo_dir"; then
         printf "%b\n\n" "${BLD}${CGR}✅ Dotfiles clonados correctamente en '$repo_dir'${CNC}"
     else
         log_error "Fallo al clonar el repositorio: $repo_url"
@@ -337,7 +340,7 @@ backup_existing_config() {
     }
 
     # ── Carpetas de configuración principales ──
-    config_folders="bat conky environment.d gtk-3.0 kitty nvim paru ranger tmux"
+    config_folders="bat conky environment.d gtk-3.0 hypr kitty nvim paru ranger tmux"
 
     for folder in $config_folders; do
         backup_item d "$HOME/.config/$folder" "$folder"
@@ -347,11 +350,17 @@ backup_existing_config() {
     single_files="
         $HOME/.zshrc
         $HOME/.gtkrc-2.0
+        $HOME/.gitconfig
+        $HOME/.p10k.zsh
+        $HOME/.xinitrc
+        $HOME/.Xmodmap
+        $HOME/.xprofile
+        $HOME/.Xresources
+        $HOME/.config/greenclip.toml
     "
 
     for item in $single_files; do
-        base=$(basename "$item")
-        [ "$base" = ".icons" ] && backup_item d "$item" "$base" || backup_item f "$item" "$base"
+        backup_item f "$item" "$(basename "$item")"
     done
 
     printf "\n%b\n\n" "${BLD}${CGR}✅ Respaldo completo.${CNC}"
@@ -372,7 +381,7 @@ stow_dotfiles() {
     # Enlazar config/ a ~/.config
     if [ -d config ]; then
         echo "→ Enlazando 'config' a ~/.config"
-        if stow --target="$HOME/.config" config; then
+        if stow --ignore='systemd' --target="$HOME/.config" config; then
             echo "${CGR}✔ Enlace de 'config' completado.${CNC}"
         else
             log_error "❌ Error al enlazar 'config' a ~/.config"
@@ -510,6 +519,162 @@ configure_power_services() {
     sleep 2
 }
 
+# ───── 🌡️ Configuración térmica ThinkPad (throttled + thinkfan) ─────
+# Escribe un archivo en /etc de forma idempotente; contenido por stdin.
+write_etc_file() {
+    local dest="$1" tmp
+    tmp=$(mktemp)
+    cat > "$tmp"
+    if [ -f "$dest" ] && sudo cmp -s "$tmp" "$dest"; then
+        echo "${CGR}✔ $dest ya está actualizado.${CNC}"
+    else
+        if [ -f "$dest" ]; then
+            sudo cp -a "$dest" "$dest.bak.$(date +%Y%m%d-%H%M%S)"
+        fi
+        sudo install -m 644 "$tmp" "$dest"
+        echo "${CGR}✔ $dest escrito.${CNC}"
+    fi
+    rm -f "$tmp"
+}
+
+configure_thermal() {
+    clear
+    logo "Configurando gestión térmica (throttled + thinkfan)"
+
+    # Límites de energía + undervolt (T480 / i7-8650U)
+    write_etc_file /etc/throttled.conf <<'EOF'
+[GENERAL]
+Enabled: True
+Sysfs_Power_Path: /sys/class/power_supply/AC*/online
+Autoreload: True
+
+[BATTERY]
+Update_Rate_s: 30
+PL1_Tdp_W: 29
+PL1_Duration_s: 28
+PL2_Tdp_W: 44
+PL2_Duration_S: 0.002
+Trip_Temp_C: 85
+cTDP: 0
+Disable_BDPROCHOT: False
+
+[AC]
+Update_Rate_s: 5
+PL1_Tdp_W: 25
+PL1_Duration_s: 28
+PL2_Tdp_W: 29
+PL2_Duration_S: 0.002
+Trip_Temp_C: 85
+cTDP: 0
+Disable_BDPROCHOT: False
+
+[UNDERVOLT.BATTERY]
+CORE: -70
+GPU: -50
+CACHE: -70
+UNCORE: -50
+ANALOGIO: 0
+
+[UNDERVOLT.AC]
+CORE: -70
+GPU: -50
+CACHE: -70
+UNCORE: -50
+ANALOGIO: 0
+EOF
+
+    # Curva de ventilador con histéresis
+    write_etc_file /etc/thinkfan.yaml <<'EOF'
+sensors:
+   - hwmon: /sys/class/hwmon
+     name: coretemp
+     indices: [1]
+fans:
+   - tpacpi: /proc/acpi/ibm/fan
+levels:
+   - [0, 0, 52]
+   - [1, 48, 60]
+   - [2, 56, 68]
+   - [3, 64, 76]
+   - [7, 72, 85]
+   - ["level auto", 80, 255]
+EOF
+
+    # TLP: gobernador de energía equilibrado en AC y batería
+    write_etc_file /etc/tlp.d/50-thinkpad.conf <<'EOF'
+CPU_ENERGY_PERF_POLICY_ON_AC=balance_power
+CPU_ENERGY_PERF_POLICY_ON_BAT=balance_power
+EOF
+
+    # Aplicar configs recién escritas
+    sudo systemctl restart throttled.service 2>/dev/null || true
+    sudo systemctl restart thinkfan.service 2>/dev/null || true
+    if systemctl is-enabled --quiet tlp.service; then
+        sudo tlp start >/dev/null 2>&1 || true
+    fi
+
+    echo "${CBL}⚙️  Verificando estado de throttled...${CNC}"
+    if systemctl is-enabled --quiet throttled.service && systemctl is-active --quiet throttled.service; then
+        echo "${CGR}✔ throttled ya está activo.${CNC}"
+    else
+        echo "${CBL}➕ Habilitando throttled...${CNC}"
+        sudo systemctl enable --now throttled.service
+    fi
+
+    echo "${CBL}⚙️  Verificando estado de thinkfan...${CNC}"
+    if systemctl is-enabled --quiet thinkfan.service && systemctl is-active --quiet thinkfan.service; then
+        echo "${CGR}✔ thinkfan ya está activo.${CNC}"
+    else
+        echo "${CBL}➕ Habilitando thinkfan...${CNC}"
+        sudo systemctl enable --now thinkfan.service
+    fi
+
+    # thinkpad_acpi con fan_control=1 en initramfs
+    local MODPROBE_FILE="/etc/modprobe.d/thinkpad_acpi.conf"
+    if [ ! -f "$MODPROBE_FILE" ] || ! grep -q "fan_control=1" "$MODPROBE_FILE"; then
+        echo "${CBL}📄 Configurando thinkpad_acpi (fan_control=1)...${CNC}"
+        echo "options thinkpad_acpi fan_control=1" | sudo tee "$MODPROBE_FILE" >/dev/null
+        if command -v mkinitcpio >/dev/null 2>&1; then
+            echo "${CBL}🔄 Reconstruyendo initramfs (mkinitcpio -P)...${CNC}"
+            sudo mkinitcpio -P || log_error "mkinitcpio -P falló; fan_control no persistirá tras reinicio"
+        else
+            echo "${CYE}⚠️  mkinitcpio no encontrado. Reconstruye el initramfs manualmente (dracut -f).${CNC}"
+        fi
+    else
+        echo "${CGR}✔ thinkpad_acpi ya tiene fan_control=1.${CNC}"
+    fi
+
+    sleep 2
+}
+
+# ───── 🔐 Configurar sudoers (pwfeedback) ─────
+configure_sudoers() {
+    clear
+    logo "Configurando sudoers (pwfeedback)"
+
+    local SUDOERS="/etc/sudoers"
+    if sudo grep -qE '^Defaults[[:space:]].*pwfeedback' "$SUDOERS" 2>/dev/null; then
+        echo "${CGR}✔ pwfeedback ya está configurado en sudoers.${CNC}"
+        sleep 2
+        return 0
+    fi
+
+    local backup="/etc/sudoers.bak.$(date +%Y%m%d-%H%M%S)"
+    sudo cp -a "$SUDOERS" "$backup"
+    printf '\n# pwfeedback (install.sh)\nDefaults env_reset,pwfeedback\n' | sudo tee -a "$SUDOERS" >/dev/null
+
+    if sudo visudo -c >/dev/null 2>&1; then
+        echo "${CGR}✔ 'Defaults env_reset,pwfeedback' añadido a sudoers.${CNC}"
+        sudo rm -f "$backup"
+    else
+        sudo cp -a "$backup" "$SUDOERS"
+        log_error "visudo rechazó el cambio; sudoers restaurado desde $backup"
+        return 1
+    fi
+
+    sleep 2
+}
+
 # ───── 🧠 Habilitar ZRAM con systemd zram-generator ─────
 configure_zram() {
     clear
@@ -592,7 +757,7 @@ install_sddm_astronaut() {
     esac
 
     # Ejecutar instalador oficial
-    if bash -c "$(curl -fsSL https://raw.githubusercontent.com/keyitdev/sddm-astronaut-theme/master/setup.sh)" >>"$ERROR_LOG" 2>&1; then
+    if bash -c "$(curl -fsSL https://raw.githubusercontent.com/keyitdev/sddm-astronaut-theme/master/setup.sh)"; then
         echo "${CGR}✔ Tema SDDM Astronaut instalado correctamente.${CNC}"
         add_summary "✔" "Tema SDDM Astronaut instalado"
     else
@@ -628,7 +793,7 @@ install_icon_themes() {
             echo "${CYE}⚠️  El tema '$name' ya está clonado en: $theme_dir${CNC}"
         else
             echo "${CBL}🔄 Clonando el repositorio '$name' desde: ${repo}${CNC}"
-            if git clone --depth=1 "$repo" "$theme_dir" >>"$ERROR_LOG" 2>&1; then
+            if git clone --depth=1 "$repo" "$theme_dir"; then
                 echo "${CGR}✔ Tema '$name' clonado correctamente.${CNC}"
             else
                 log_error "Error al clonar tema de íconos '$name' desde $repo"
@@ -640,7 +805,7 @@ install_icon_themes() {
         # Ejecutar el instalador
         echo "${CBL}🎨 Ejecutando el instalador del tema de íconos '$name'...${CNC}"
         if [ -x "$theme_dir/install.sh" ]; then
-            if "$theme_dir/install.sh" -a >>"$ERROR_LOG" 2>&1; then
+            if "$theme_dir/install.sh" -a; then
                 echo "${CGR}✔ Tema de íconos '$name' instalado correctamente.${CNC}"
                 add_summary "✔" "Tema de íconos $name instalado"
             else
@@ -741,7 +906,7 @@ main() {
                 echo ""
                 echo "Secciones disponibles para --skip:"
                 echo "  dependencies, aur, clone, backup, stow, docker, syncthing,"
-                echo "  bluetooth, power, zram, sddm, icons, keyboard"
+                echo "  bluetooth, power, thermal, sudoers, zram, sddm, icons, keyboard"
                 exit 0
                 ;;
             *)
@@ -802,6 +967,8 @@ main() {
     run_section "syncthing" "configure_syncthing" "Syncthing habilitado"
     run_section "bluetooth" "configure_bluetooth" "Bluetooth habilitado"
     run_section "power" "configure_power_services" "Servicios de energía habilitados"
+    run_section "thermal" "configure_thermal" "Gestión térmica configurada"
+    run_section "sudoers" "configure_sudoers" "Sudoers configurado (pwfeedback)"
     run_section "zram" "configure_zram" "ZRAM habilitado"
     run_section "sddm" "install_sddm_astronaut" "Tema SDDM Astronaut instalado"
     run_section "icons" "install_icon_themes" "Temas de íconos (Tela-circle + Qogir) instalados"
