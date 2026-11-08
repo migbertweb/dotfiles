@@ -550,9 +550,9 @@ Autoreload: True
 
 [BATTERY]
 Update_Rate_s: 30
-PL1_Tdp_W: 29
+PL1_Tdp_W: 15
 PL1_Duration_s: 28
-PL2_Tdp_W: 44
+PL2_Tdp_W: 25
 PL2_Duration_S: 0.002
 Trip_Temp_C: 85
 cTDP: 0
