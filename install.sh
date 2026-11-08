@@ -554,7 +554,7 @@ PL1_Tdp_W: 15
 PL1_Duration_s: 28
 PL2_Tdp_W: 25
 PL2_Duration_S: 2.44
-Trip_Temp_C: 85
+Trip_Temp_C: 80
 cTDP: 0
 Disable_BDPROCHOT: False
 
