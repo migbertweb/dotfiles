@@ -553,18 +553,18 @@ Update_Rate_s: 30
 PL1_Tdp_W: 15
 PL1_Duration_s: 28
 PL2_Tdp_W: 25
-PL2_Duration_S: 0.002
+PL2_Duration_S: 2.44
 Trip_Temp_C: 85
 cTDP: 0
 Disable_BDPROCHOT: False
 
 [AC]
 Update_Rate_s: 5
-PL1_Tdp_W: 25
+PL1_Tdp_W: 30
 PL1_Duration_s: 28
-PL2_Tdp_W: 29
-PL2_Duration_S: 0.002
-Trip_Temp_C: 85
+PL2_Tdp_W: 44
+PL2_Duration_S: 2.44
+Trip_Temp_C: 90
 cTDP: 0
 Disable_BDPROCHOT: False
 
@@ -600,9 +600,9 @@ levels:
    - ["level auto", 80, 255]
 EOF
 
-    # TLP: gobernador de energía equilibrado en AC y batería
+    # TLP: EPP agresivo en AC (respuesta), conservador en batería
     write_etc_file /etc/tlp.d/50-thinkpad.conf <<'EOF'
-CPU_ENERGY_PERF_POLICY_ON_AC=balance_power
+CPU_ENERGY_PERF_POLICY_ON_AC=balance_performance
 CPU_ENERGY_PERF_POLICY_ON_BAT=balance_power
 EOF
 
