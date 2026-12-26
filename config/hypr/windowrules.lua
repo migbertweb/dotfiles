@@ -1,1 +1,0 @@
-dms/windowrules.lua

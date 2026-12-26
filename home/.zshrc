@@ -170,6 +170,7 @@ alias ver-encrypted='sops --decrypt'
 ##### Alias de IA #####
 alias oc='ollama launch claude'
 alias h='hermes --tui'
+alias hu='hermes update && echo "\n----------------\n segunda actualizacion \n ------------------\n" && hermes update && echo "\n----------------\n fin de la actualizacion \n ------------------\n" '
 
 ##### Alias para kustomize #####
 alias kusto-b='kustomize build --enable-alpha-plugins --enable-exec'

@@ -84,21 +84,30 @@ hl.layer_rule({
     no_anim = false,    -- sin animaciones para quickshell (evita glitches)
 })
 
+-- omasnap: overlay de captura sin animación (NO añadir no_screen_share:
+-- Hyprland pintaría negro la zona y rompería el scroll capture).
+hl.layer_rule({
+    match   = { namespace = "^omasnap$" },
+    no_anim = true,
+    animation = "none",
+})
+
 -- ==================
 -- MÓDULOS — Archivos de configuración complementarios
 -- ==================
 -- require() reemplaza al antiguo source =
 -- La ruta es relativa a este archivo (lua/)
+-- DMS Include Configs
 
-require("colors")        -- esquema de colores
-require("outputs")       -- configuración de monitores
-require("layout")        -- gaps, bordes, redondeo
-require("cursor")        -- tema y comportamiento del cursor
-require("startup")       -- aplicaciones de inicio automático
-require("binds")         -- atajos de teclado
-require("binds-user")    -- atajos de teclado personalizados
-require("windowrules")   -- reglas de ventanas y workspaces
-require("input")         -- configuración de teclado/touchpad (DMS)
+require("dms.colors")        -- esquema de colores
+require("dms.outputs")       -- configuración de monitores
+require("dms.layout")        -- gaps, bordes, redondeo
+require("dms.cursor")        -- tema y comportamiento del cursor
+require("dms.startup")       -- aplicaciones de inicio automático
+require("dms.binds")         -- atajos de teclado
+require("dms.binds-user")    -- atajos de teclado personalizados
+require("dms.windowrules")   -- reglas de ventanas y workspaces
+require("dms.input")         -- configuración de teclado/touchpad (DMS)
 
 -- ==================
 -- Noctalia (comentado 2026-10-19: regreso a DMS)

@@ -2,5 +2,12 @@
 # Formato: paquete [comentario opcional]
 
 python-validity          # Fingerprint driver (ThinkPad T480)
-youtube-music-bin        # YouTube Music desktop client
-# redhat-fonts           # Removed - not used
+limusic-bin
+helium-browser-bin
+genoffice-bin
+hyprwhspr
+dankcalendar-bin
+dankmail-git
+dsearch-bin
+dux-files-bin
+nautilus-admin-gtk4

@@ -150,7 +150,7 @@ hl.bind("SUPER + 0", hl.dsp.exec_cmd("pkill -USR2 -n handy"), { release = true }
 
 hl.bind("SUPER + A",      hl.dsp.exec_cmd("/home/migbert/.local/bin/hermes desktop"))
 hl.bind("SUPER + W",      hl.dsp.exec_cmd("helium-browser"))
-hl.bind("SUPER + F",      hl.dsp.exec_cmd("nautilus"))
+hl.bind("SUPER + F",      hl.dsp.exec_cmd("dolphin"))
 hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty"))
 
 -- ==================

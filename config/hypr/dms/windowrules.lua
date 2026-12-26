@@ -1,224 +1,89 @@
--- ============================================
--- Window Rules (migrado desde dms/windowrules.conf)
--- ============================================
+-- DMS Window Rules — managed by Dux Shell
+-- Do not edit manually; changes may be overwritten
 
--- ========== REGLAS GLOBALES ==========
+-- DMS-RULE: id=dms_rule_0, name=
+hl.window_rule({ match = { class = "^(org\\.gnome\\.)" }, rounding = 20 })
 
--- GNOME apps: esquinas redondeadas
-hl.window_rule({
-    match    = { class = "^(org\\.gnome\\.)" },
-    rounding = 20,
-})
+-- DMS-RULE: id=dms_rule_1, name=
+hl.window_rule({ match = { class = "^(org\\.wezfurlong\\.wezterm|gnome-control-center|pavucontrol|nm-connection-editor)$" }, tile = true })
 
--- Terminales y herramientas: en tile
-hl.window_rule({
-    match = { class = "^(org\\.wezfurlong\\.wezterm|gnome-control-center|pavucontrol|nm-connection-editor)$" },
-    tile  = true,
-})
+-- DMS-RULE: id=dms_rule_2, name=
+hl.window_rule({ match = { class = "^(gnome-calculator|galculator|blueman-manager|xdg-desktop-portal|zoom)$" }, float = true })
 
--- ========== VENTANAS FLOTANTES SIMPLES ==========
+-- DMS-RULE: id=dms_rule_3, name=
+hl.window_rule({ match = { class = "^(firefox)$", title = "^(Picture-in-Picture)$" }, float = true })
 
-hl.window_rule({
-    match     = { class = "^(gnome-calculator|galculator|blueman-manager|xdg-desktop-portal|zoom)$" },
-    float     = true,
-    animation = "popin",
-})
+-- DMS-RULE: id=dms_rule_4, name=
+hl.window_rule({ match = { class = "^(org\\.kde\\.kdeconnect\\.daemon)$" }, float = true })
 
--- Firefox Picture-in-Picture
-hl.window_rule({
-    match = { class = "^(firefox)$", title = "^(Picture-in-Picture)$" },
-    float = true,
-})
+-- DMS-RULE: id=dms_rule_5, name=
+hl.window_rule({ match = { class = "^(viewnior)$" }, float = true, size = { 800, 600 } })
 
--- KDE Connect daemon
-hl.window_rule({
-    match     = { class = "^(org\\.kde\\.kdeconnect\\.daemon)$" },
-    float     = true,
-    animation = "popin",
-})
+-- DMS-RULE: id=dms_rule_6, name=
+hl.window_rule({ match = { class = "^(flameshot)$" }, float = true, size = { 600, 400 } })
 
--- ========== VENTANAS FLOTANTES CON DIMENSIONES ==========
+-- DMS-RULE: id=dms_rule_7, name=
+hl.window_rule({ match = { class = "^(pavucontrol)$" }, float = true, size = { 600, 400 } })
 
--- Viewnior
-hl.window_rule({
-    match     = { class = "^(viewnior)$" },
-    float     = true,
-    animation = "slide",
-    size      = { 800, 600 },
-    center    = true,
-})
+-- DMS-RULE: id=dms_rule_8, name=
+hl.window_rule({ match = { class = "^(blueman-manager)$" }, float = true, size = { 800, 600 } })
 
--- Flameshot
-hl.window_rule({
-    match     = { class = "^(flameshot)$" },
-    float     = true,
-    animation = "gnomed",
-    size      = { 600, 400 },
-    center    = true,
-})
+-- DMS-RULE: id=dms_rule_9, name=
+hl.window_rule({ match = { class = "^(transmission-gtk|transmission-qt)$" }, float = true, size = { 900, 600 } })
 
--- Pavucontrol
-hl.window_rule({
-    match     = { class = "^(pavucontrol)$" },
-    float     = true,
-    animation = "popin",
-    size      = { 600, 400 },
-    center    = true,
-})
+-- DMS-RULE: id=dms_rule_10, name=
+hl.window_rule({ match = { class = "^(nz\\.co\\.mega\\.megasync)$" }, float = true })
 
--- Blueman-manager
-hl.window_rule({
-    match     = { class = "^(blueman-manager)$" },
-    float     = true,
-    animation = "slide",
-    size      = { 800, 600 },
-    center    = true,
-})
+-- DMS-RULE: id=dms_rule_11, name=
+hl.window_rule({ match = { class = "^(kitty-floating)$" }, float = true, size = { 1280, 770 } })
 
--- Transmission
-hl.window_rule({
-    match     = { class = "^(transmission-gtk|transmission-qt)$" },
-    float     = true,
-    animation = "gnomed",
-    size      = { 900, 600 },
-    center    = true,
-})
+-- DMS-RULE: id=dms_rule_12, name=
+hl.window_rule({ match = { title = "^(Miniapp: BotFather)$" }, float = true })
 
--- Megasync
-hl.window_rule({
-    match     = { class = "^(nz\\.co\\.mega\\.megasync)$" },
-    float     = true,
-    animation = "popin",
-    center    = true,
-})
+-- DMS-RULE: id=dms_rule_13, name=
+hl.window_rule({ match = { class = "^(scrcpy)$" }, float = true })
 
--- Kitty floating
-hl.window_rule({
-    match     = { class = "^(kitty-floating)$" },
-    float     = true,
-    animation = "slide",
-    size      = { 1280, 770 },
-    center    = true,
-})
+-- DMS-RULE: id=dms_rule_14, name=
+hl.window_rule({ match = { class = "^(Waydroid)$" }, float = true, size = { 1300, 900 }, workspace = "9" })
 
--- BotFather mini app
-hl.window_rule({
-    match     = { title = "^(Miniapp: BotFather)$" },
-    float     = true,
-    animation = "gnomed",
-})
+-- DMS-RULE: id=dms_rule_15, name=
+hl.window_rule({ match = { title = "^(Viernes Chat)$" }, float = true, pin = true, opacity = 0.9, size = { 700, 900 }, move = { 1210, 120 } })
 
--- scrcpy
-hl.window_rule({
-    match     = { class = "^(scrcpy)$" },
-    float     = true,
-    animation = "popin",
-})
+-- DMS-RULE: id=dms_rule_16, name=
+hl.window_rule({ match = { title = "^(Picture-in-Picture)$" }, float = true, pin = true, opacity = 1 })
 
--- Waydroid
-hl.window_rule({
-    match     = { class = "^(Waydroid)$" },
-    workspace = 9,
-    float     = true,
-    animation = "slide",
-    size      = { 1300, 900 },
-})
+-- DMS-RULE: id=dms_rule_17, name=
+hl.window_rule({ match = { class = "^(kitty|alacritty|gnome-terminal|terminator|xterm)$" }, workspace = "1" })
 
--- Viernes Chat (Hermes floating window)
-hl.window_rule({
-    match     = { title = "^(Viernes Chat)$" },
-    float     = true,
-    center    = false,
-    size      = { 700, 900 },
-    move      = { 1210, 120 },
-    pin       = true,
-    animation = "slide",
-    opacity   = "0.90",
-})
+-- DMS-RULE: id=dms_rule_18, name=
+hl.window_rule({ match = { class = "^(brave-browser|google-chrome|firefox|helium|helium-browser|brave-origin-beta|zen)$" }, workspace = "2" })
 
--- Picture-in-Picture global
-hl.window_rule({
-    match     = { title = "^(Picture-in-Picture)$" },
-    float     = true,
-    center    = false,
-    pin       = true,
-    animation = "slide",
-    opacity   = "1",
-})
+-- DMS-RULE: id=dms_rule_19, name=
+hl.window_rule({ match = { class = "^(thunar|nautilus|dolphin|org.kde.dolphin|pcmanfm|nemo|org\\.gnome\\.Nautilus)$" }, opacity = 0.95, workspace = "3" })
 
--- ========== ASIGNACIONES DE WORKSPACE ==========
+-- DMS-RULE: id=dms_rule_20, name=
+hl.window_rule({ match = { class = "^(antigravity|Antigravity|Code|vscodium|codium|sublime_text|gedit|kate|geany|mousepad)$" }, opacity = 0.95, workspace = "4" })
 
--- Workspace 1: Terminales
-hl.window_rule({
-    match     = { class = "^(kitty|alacritty|gnome-terminal|terminator|xterm)$" },
-    float     = false,
-    workspace = 1,
-    animation = "gnomed",
-})
+-- DMS-RULE: id=dms_rule_21, name=
+hl.window_rule({ match = { class = "^(discord|org\\.telegram\\.desktop|org.cutwire.Drift|signal|whatsapp-for-linux|org.gnome.Papers|element|com\\.rtosta\\.zapzap|org\\.mozilla\\.Thunderbird)$" }, workspace = "5" })
 
--- Workspace 2: Navegadores
-hl.window_rule({
-    match     = { class = "^(brave-browser|google-chrome|firefox|helium|helium-browser|brave-origin-beta|zen)$" },
-    workspace = 2,
-    animation = "popin",
-})
+-- DMS-RULE: id=dms_rule_22, name=
+hl.window_rule({ match = { class = "^(resolve|kdenlive|org\\.kde\\.kdenlive|pavucontrol|blueman-manager|gnome-control-center|systemsettings|Hermes)$" }, workspace = "6" })
 
--- Workspace 3: Gestores de archivos
-hl.window_rule({
-    match     = { class = "^(thunar|nautilus|dolphin|pcmanfm|nemo|org\\.gnome\\.Nautilus)$" },
-    workspace = 3,
-    opacity   = "0.95",
-    animation = "slide",
-})
+-- DMS-RULE: id=dms_rule_23, name=
+hl.window_rule({ match = { class = "^(VirtualBox Machine)$" }, fullscreen = true, workspace = "9" })
 
--- Workspace 4: Editores / IDEs
-hl.window_rule({
-    match     = { class = "^(antigravity|Antigravity|Code|vscodium|codium|sublime_text|gedit|kate|geany|mousepad)$" },
-    workspace = 4,
-    opacity   = "0.95",
-    animation = "gnomed",
-})
+-- DMS-RULE: id=dms_rule_24, name=
+hl.window_rule({ match = { class = "^(VirtualBox|ai.storyteller.pdfcraft|ai.storyteller.photocraft|com\\.github\\.th_ch\\.youtube_music|org\\.inkscape\\.Inkscape)$" }, workspace = "7" })
 
--- Workspace 5: Mensajería
-hl.window_rule({
-    match     = { class = "^(discord|org\\.telegram\\.desktop|signal|whatsapp-for-linux|element|com\\.rtosta\\.zapzap|org\\.mozilla\\.Thunderbird)$" },
-    workspace = 5,
-    animation = "popin",
-})
+-- DMS-RULE: id=dms_rule_25, name=
+hl.window_rule({ match = { class = "^(gimp|inkscape|Audacity|obsidian|app.heronite.Heronite)$" }, workspace = "8" })
 
--- Workspace 6: Multimedia / herramientas
-hl.window_rule({
-    match     = { class = "^(resolve|kdenlive|org\\.kde\\.kdenlive|pavucontrol|blueman-manager|gnome-control-center|systemsettings|Hermes)$" },
-    workspace = 6,
-    animation = "slide",
-})
+-- DMS-RULE: id=dms_rule_26, name=
+hl.window_rule({ match = { class = "^(com\\.obsproject\\.Studio|steam|steam-rom-manager|com.nousresearch.hermes)$" }, workspace = "9" })
 
--- Workspace 7: VirtualBox (fullscreen)
-hl.window_rule({
-    match      = { class = "^(VirtualBox)$" },
-    workspace  = 7,
-    float      = false,
-    fullscreen = 1,
-    animation  = "gnomed",
-})
+-- DMS-RULE: id=dms-window-opaque, name=DMS Window Opaque
+hl.window_rule({ match = { class = "^(dev\\.duxlabs\\.shell|com\\.danklinux\\.dms)$" }, opaque = true })
 
--- Workspace 7: YouTube Music / Inkscape
-hl.window_rule({
-    match     = { class = "^(VirtualBox|com\\.github\\.th_ch\\.youtube_music|org\\.inkscape\\.Inkscape)$" },
-    workspace = 7,
-    animation = "popin",
-})
-
--- Workspace 8: Edición avanzada
-hl.window_rule({
-    match     = { class = "^(gimp|inkscape|Audacity|obsidian)$" },
-    workspace = 8,
-    animation = "slide",
-})
-
--- Workspace 9: OBS Studio / Steam
-hl.window_rule({
-    match     = { class = "^(com\\.obsproject\\.Studio|steam)$" },
-    workspace = 9,
-    animation = "gnomed",
-})
+-- Firefox siempre en el monitor externo (2º monitor, DP-2)
+hl.window_rule({ match = { class = "^(firefox)$" }, monitor = "DP-2" })

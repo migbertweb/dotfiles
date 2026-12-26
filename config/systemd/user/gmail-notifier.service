@@ -1,0 +1,13 @@
+[Unit]
+Description=Gmail Notifier Service
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.config/bspwm/rices/piro/scripts/gmail/gmail_check.py
+Restart=on-failure
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=Stop rclone before suspend to prevent FUSE freeze deadlock
+Before=systemd-suspend.service
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=/usr/bin/systemctl --user -M migbert@ stop rclone-gdrive.service
+ExecStop=/usr/bin/fusermount -uz /home/migbert/Gdrive
+
+[Install]
+WantedBy=suspend.target

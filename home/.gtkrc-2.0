@@ -1,15 +1,20 @@
-gtk-theme-name="TokyoNight-zk"
-gtk-icon-theme-name="TokyoNight-SE"
-gtk-font-name="UbuntuMono Nerd Font 12"
+# DO NOT EDIT! This file will be overwritten by nwg-look.
+# Any customization should be done in ~/.gtkrc-2.0.mine instead.
+
+include "/home/migbert/.gtkrc-2.0.mine"
+gtk-theme-name="adw-gtk3-dark"
+gtk-icon-theme-name="Tela-circle-dark"
+gtk-font-name="Sans 11"
 gtk-cursor-theme-name="Qogir-Dark"
-gtk-cursor-theme-size=32
-gtk-cursor-size=32
-gtk-toolbar-style=GTK_TOOLBAR_BOTH
+gtk-cursor-theme-size=28
+gtk-toolbar-style=3
 gtk-toolbar-icon-size=GTK_ICON_SIZE_SMALL_TOOLBAR
-gtk-button-images=1
-gtk-menu-images=1
+gtk-button-images=0
+gtk-menu-images=0
+gtk-sound-theme-name="freedesktop"
 gtk-enable-event-sounds=0
 gtk-enable-input-feedback-sounds=0
+gtk-error-bell=1
 gtk-xft-antialias=1
 gtk-xft-hinting=1
 gtk-xft-hintstyle="hintslight"

@@ -20,16 +20,12 @@ hl.on("hyprland.start", function()
 
     -- Nextcloud en segundo plano (sincronización de archivos)
     hl.exec_cmd("/usr/bin/nextcloud --background")
-
+    
     -- KDE Connect (integración con el teléfono)
     hl.exec_cmd("kdeconnect-indicator")
 
-    -- Handy — lanzador/gestor de ventanas estilo Rofi
-    hl.exec_cmd("handy")
+    -- KDE Connect (integración con el teléfono)
+    hl.exec_cmd("dcal run -d --hidden")
 
-    -- Notificación de correos no leídos (Gmail)
-    hl.exec_cmd("~/.config/bspwm/rices/piro/scripts/gmail/gmail_notify.sh")
-
-    -- Fondo de pantalla animado
-    hl.exec_cmd("~/.config/hypr/scripts/wallpaper-animado.sh")
+    hl.exec_cmd("sleep 8 && hermes desktop")
 end)

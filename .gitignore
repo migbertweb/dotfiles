@@ -52,3 +52,6 @@ misc/share/fastfetch/.git/
 face/.planning/
 install*.sh.bak*
 install (Copiar).sh
+
+# ─── Secretos: nunca en git ───
+config/systemd/user/hermes-gateway.service.d/*.env

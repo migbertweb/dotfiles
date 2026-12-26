@@ -2,35 +2,59 @@
 
 hl.config({
 	general = {
-		gaps_in = 0,
-		gaps_out = 5,
-		border_size = 2,
+		gaps_in = 3,
+		gaps_out = 3,
+		border_size = 3,
 		resize_on_border = true,
-		extend_border_grab_area = 8,
+		extend_border_grab_area = 5,
 	},
 	decoration = {
-		rounding = 20,
-		active_opacity = 0.97,
-		inactive_opacity = 0.97,
+		rounding = 15,
+		active_opacity = 0.90,
+		inactive_opacity = 0.90,
 		blur = {
 			passes = 2,
+			proportional = true,
+			enabled = true,
+			variant = "ripple",
+			ripple = {
+				strength = 16,
+			},
 		},
 		glow = {
 			enabled = true,
-			range = 6,
+			range = 8,
 			render_power = 3,
 		},
 		wobble = {
 			enabled = true,
 			intensity = 0.2,
 			stiffness = 452,
+			damping = 16,
+		},
+		motion_blur = {
+			enabled = true,
+			samples = 7,
 		},
 	},
 	group = {
 		groupbar = {
 			blur = true,
+			text_padding = 3,
 		},
 	},
+	binds = {
+		workspace_back_and_forth = 2,
+	},
+})
+
+-- Hand-written or migrated hyprland.lua often lacks these; Hyprland would tween every DMS layer move.
+hl.layer_rule({ match = { namespace = "^(quickshell)$" }, no_anim = true })
+hl.layer_rule({ match = { namespace = "^dms:.*" }, no_anim = true })
+
+hl.layer_rule({
+	match = { namespace = "^dms:.*$" },
+	xray = true,
 })
 
 hl.layer_rule({

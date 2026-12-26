@@ -1,0 +1,21 @@
+[Unit]
+Description=RClone Mount for Google Drive
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStartPre=/bin/sleep 10
+ExecStartPre=/bin/mkdir -p %h/Gdrive
+ExecStart=/usr/bin/rclone mount gdrive: %h/Gdrive \
+  --vfs-cache-mode full \
+  --log-level INFO \
+  --log-file %h/rclone.log \
+  --uid %U \
+  --gid %G \
+  --umask 022
+ExecStop=/bin/fusermount -u /home/migbert/Gdrive
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
